@@ -1,0 +1,11 @@
+networks:
+  external_net:
+    driver: bridge
+
+  internal_net:
+    driver: bridge
+    internal: true
+
+volumes:
+  mongo_primary_data:
+  mongo_backup_data:

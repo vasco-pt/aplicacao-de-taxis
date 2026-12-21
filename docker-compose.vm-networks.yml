@@ -1,0 +1,14 @@
+# Rede Docker para execucao em VMs separadas.
+# Ao contrario do modo local, a rede interna nao pode ser marcada como
+# `internal`, porque os containers precisam de comunicar pela VPC da cloud.
+
+networks:
+  external_net:
+    driver: bridge
+
+  internal_net:
+    driver: bridge
+
+volumes:
+  mongo_primary_data:
+  mongo_backup_data:

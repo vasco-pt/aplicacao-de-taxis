@@ -1,0 +1,37 @@
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "description": "",
+  "main": "api/server.js",
+  "scripts": {
+    "dev": "node api/server.js",
+    "start": "node api/server.js",
+    "seed": "node api/seed.js",
+    "test": "node tests/index.test.js",
+    "test:drivers": "node tests/drivers.test.js",
+    "test:health": "node tests/health.test.js",
+    "test:responses": "node tests/responseValidation.test.js",
+    "test:auth": "node tests/auth.test.js",
+    "test:openapi-runtime": "node scripts/validate-openapi-runtime-contract.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^17.3.1",
+    "express": "^5.2.1",
+    "express-bearer-token": "^3.0.0",
+    "helmet": "^8.1.0",
+    "joi": "^17.13.3",
+    "jsonwebtoken": "^9.0.2",
+    "morgan": "^1.10.1",
+    "mongoose": "^8.23.0",
+    "redis": "^4.7.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "yaml": "^2.9.0"
+  }
+}

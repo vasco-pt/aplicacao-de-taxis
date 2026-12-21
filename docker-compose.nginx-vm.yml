@@ -1,0 +1,16 @@
+# Overlay para a VM de nginx/LB.
+# Monta os ficheiros de backend pool gerados pelo gcloud-startup.sh no container,
+# sobrepondo os valores do COPY do Dockerfile (que usam nomes Docker locais).
+#
+# Exemplo:
+#   export LB1_BIND_IP=0.0.0.0
+#   docker compose -f docker-compose.vm-networks.yml \
+#                  -f docker-compose.load-balancers.yml \
+#                  -f docker-compose.nginx-vm.yml \
+#                  up -d --build lb-1
+
+services:
+  lb-1:
+    volumes:
+      - ./lb/nginx/backend_pool.static.conf:/etc/nginx/includes/backend_pool.static.conf:ro
+      - ./lb/nginx/backend_pool.dynamic.conf:/etc/nginx/includes/backend_pool.dynamic.conf

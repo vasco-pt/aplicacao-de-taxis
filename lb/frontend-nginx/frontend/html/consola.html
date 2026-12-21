@@ -1,0 +1,337 @@
+﻿<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Console - Gestão de Táxis</title>
+    <link rel="stylesheet" href="/css/consola.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-brand">
+                <div class="header-taxi-icon" aria-hidden="true">🚖</div>
+                <h1>Admin Console <small>PTIR Gestão de Táxis</small></h1>
+            </div>
+            <div class="header-user">
+                <span id="adminName" class="admin-name"></span>
+                <div class="connection-status">
+                    <div class="status-dot" id="statusDot"></div>
+                    <span id="statusText">A verificar...</span>
+                </div>
+                <div id="vmInfo" class="vm-info"></div>
+            </div>
+            <div class="header-actions">
+                <a class="home-link" href="/">Início</a>
+                <button id="logoutButton" type="button" class="logout-button">Sair</button>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <div class="nav-tabs">
+            <button type="button" class="nav-tab active" data-panel="dashboard">📊 Dashboard</button>
+            <button type="button" class="nav-tab" data-panel="drivers">👨‍✈️ Motoristas</button>
+            <button type="button" class="nav-tab" data-panel="passengers">👥 Passageiros</button>
+            <button type="button" class="nav-tab" data-panel="taxis">🚕 Táxis</button>
+            <button type="button" class="nav-tab" data-panel="rides">🔄 Viagens</button>
+            <button type="button" class="nav-tab" data-panel="turns">⏰ Turnos</button>
+            <button type="button" class="nav-tab" data-panel="refuels">⛽ Abastecimentos</button>
+            <button type="button" class="nav-tab" data-panel="invoices">📄 Faturas</button>
+            <button type="button" class="nav-tab" data-panel="managers">🗂️ Gestores</button>
+            <button type="button" class="nav-tab" data-panel="admins">🔐 Admins</button>
+            <button type="button" class="nav-tab" data-panel="users">👤 Utilizadores</button>
+        </div>
+
+        <!-- Dashboard Panel -->
+        <div id="dashboard" class="panel active">
+            <div class="stats-grid" id="statsGrid">
+                <div class="stat-card">
+                    <h3>Total Motoristas</h3>
+                    <div class="number" id="totalDrivers">-</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Total Passageiros</h3>
+                    <div class="number" id="totalPassengers">-</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Total Táxis</h3>
+                    <div class="number" id="totalTaxis">-</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Total Viagens</h3>
+                    <div class="number" id="totalRides">-</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Receita Total</h3>
+                    <div class="number" id="totalRevenue">€ -</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Viagens Hoje</h3>
+                    <div class="number" id="todayRides">-</div>
+                </div>
+            </div>
+
+            <div class="diag-section">
+                <div class="panel-header">
+                    <h2>Diagnóstico do Sistema</h2>
+                    <div class="diag-buttons">
+                        <button type="button" class="btn-refresh" data-action="runHealthCheck">🏥 Health</button>
+                        <button type="button" class="btn-refresh" data-action="runWriteTest">✍️ Test Write</button>
+                        <button type="button" class="btn-refresh" data-action="runReadTest">📖 Test Read</button>
+                    </div>
+                </div>
+                <pre id="diagOutput" class="diag-output">Clique num botão para executar um teste.</pre>
+            </div>
+
+            <div class="panel-header">
+                <h2>📈 Últimas Viagens</h2>
+            </div>
+            <div class="table-wrapper">
+                <table id="recentRidesTable">
+                    <thead>
+                        <tr><th>ID</th><th>Origem</th><th>Destino</th><th>Preço</th><th>Status</th><th>Data</th></tr>
+                    </thead>
+                    <tbody id="recentRidesBody">
+                        <tr><td colspan="6" class="loading">Carregando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Drivers Panel -->
+        <div id="drivers" class="panel">
+            <div class="panel-header">
+                <h2>👨‍✈️ Gestão de Motoristas</h2>
+                <div>
+                    <button type="button" class="btn-add" data-action="showAddDriverModal">➕ Adicionar Motorista</button>
+                </div>
+            </div>
+            <div class="search-box">
+                <input type="text" id="driverSearch" placeholder="🔍 Buscar motorista por nome ou NIF..." onkeyup="window.filterDrivers()">
+            </div>
+            <div class="table-wrapper">
+                <table id="driversTable">
+                    <thead>
+                        <tr><th>Nome</th><th>NIF</th><th>Género</th><th>Ano Nasc.</th><th>Morada</th><th>Nº Carta</th><th>Ações</th></tr>
+                    </thead>
+                    <tbody id="driversBody">
+                        <tr><td colspan="7" class="loading">Carregando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Passengers Panel -->
+        <div id="passengers" class="panel">
+            <div class="panel-header">
+                <h2>👥 Gestão de Passageiros</h2>
+                <div>
+                    <button type="button" class="btn-add" data-action="showAddPassengerModal">➕ Adicionar Passageiro</button>
+                </div>
+            </div>
+            <div class="search-box">
+                <input type="text" id="passengerSearch" placeholder="🔍 Buscar passageiro por nome ou NIF..." onkeyup="window.filterPassengers()">
+            </div>
+            <div class="table-wrapper">
+                <table id="passengersTable">
+                    <thead>
+                        <tr><th>Nome</th><th>NIF</th><th>Género</th><th>Email</th><th>Data Criação</th><th>Ações</th></tr>
+                    </thead>
+                    <tbody id="passengersBody">
+                        <tr><td colspan="6" class="loading">Carregando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Taxis Panel -->
+        <div id="taxis" class="panel">
+            <div class="panel-header">
+                <h2>🚕 Gestão de Táxis</h2>
+                <div>
+                    <button type="button" class="btn-add" data-action="showAddTaxiModal">➕ Adicionar Táxi</button>
+                </div>
+            </div>
+            <div class="search-box">
+                <input type="text" id="taxiSearch" placeholder="🔍 Buscar táxi por matrícula..." onkeyup="window.filterTaxis()">
+            </div>
+            <div class="table-wrapper">
+                <table id="taxisTable">
+                    <thead>
+                        <tr><th>Matrícula</th><th>Marca</th><th>Modelo</th><th>Ano Compra</th><th>Tipo Motor</th><th>Nível Conforto</th><th>Utilização</th><th>Ações</th></tr>
+                    </thead>
+                    <tbody id="taxisBody">
+                        <tr><td colspan="8" class="loading">Carregando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Rides Panel -->
+        <div id="rides" class="panel">
+            <div class="panel-header">
+                <h2>🔄 Gestão de Viagens</h2>
+                <div>
+                    <button type="button" class="btn-add" data-action="showAddRideModal">➕ Adicionar Viagem</button>
+                </div>
+            </div>
+            <div class="table-wrapper">
+                <table id="ridesTable">
+                    <thead>
+                        <tr><th>ID</th><th>Passageiros</th><th>Motorista</th><th>Táxi</th><th>Turno</th><th>Origem</th><th>Destino</th><th>Preço</th><th>KM</th><th>Status</th><th>Data</th><th>Ações</th></tr>
+                    </thead>
+                    <tbody id="ridesBody">
+                        <tr><td colspan="12" class="loading">Carregando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Turns Panel -->
+        <div id="turns" class="panel">
+            <div class="panel-header">
+                <h2>⏰ Gestão de Turnos</h2>
+                <div>
+                    <button type="button" class="btn-add" data-action="showAddTurnModal">➕ Adicionar Turno</button>
+                </div>
+            </div>
+            <div class="table-wrapper">
+                <table id="turnsTable">
+                    <thead>
+                        <tr><th>Motorista</th><th>Táxi</th><th>Início</th><th>Fim</th><th>Viagens</th><th>Ações</th></tr>
+                    </thead>
+                    <tbody id="turnsBody">
+                        <tr><td colspan="6" class="loading">Carregando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Refuels Panel -->
+        <div id="refuels" class="panel">
+            <div class="panel-header">
+                <h2>⛽ Gestão de Abastecimentos</h2>
+                <div>
+                    <button type="button" class="btn-add" data-action="showAddRefuelModal">➕ Adicionar Abastecimento</button>
+                </div>
+            </div>
+            <div class="table-wrapper">
+                <table id="refuelsTable">
+                    <thead>
+                        <tr><th>Táxi</th><th>Tipo</th><th>Quantidade</th><th>Custo Total</th><th>Quilometragem</th><th>Início</th><th>Fim</th><th>Turno/Motorista</th><th>Ações</th></tr>
+                    </thead>
+                    <tbody id="refuelsBody">
+                        <tr><td colspan="9" class="loading">Carregando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Invoices Panel -->
+        <div id="invoices" class="panel">
+            <div class="panel-header">
+                <h2>📄 Gestão de Faturas</h2>
+                <div>
+                    <button type="button" class="btn-add" data-action="showAddInvoiceModal">➕ Gerar Fatura</button>
+                </div>
+            </div>
+            <div class="table-wrapper">
+                <table id="invoicesTable">
+                    <thead>
+                        <tr><th>Nº Fatura</th><th>Viagem ID</th><th>Cliente</th><th>Taxi</th><th>Valor</th><th>Data</th><th>Tipo</th><th>Pagamento</th><th>Ações</th></tr>
+                    </thead>
+                    <tbody id="invoicesBody">
+                        <tr><td colspan="9" class="loading">Carregando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Users Panel -->
+        <div id="users" class="panel">
+            <div class="panel-header">
+                <h2>👤 Todos os Utilizadores</h2>
+                <div>
+                    <input type="text" id="userSearch" class="panel-search-input" placeholder="🔍 Buscar por nome ou NIF..." onkeyup="window.filterUsers()">
+                </div>
+            </div>
+            <div class="table-wrapper">
+                <table id="usersTable">
+                    <thead>
+                        <tr><th>Nome</th><th>NIF</th><th>Tipo</th><th>Género</th><th>Email</th><th>Data Criação</th></tr>
+                    </thead>
+                    <tbody id="usersBody">
+                        <tr><td colspan="6" class="loading">Carregando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Managers Panel -->
+        <div id="managers" class="panel">
+            <div class="panel-header">
+                <h2>🗂️ Gestão de Gestores</h2>
+                <div>
+                    <button type="button" class="btn-add" id="addManagerBtn" data-action="showAddManagerModal">➕ Adicionar Gestor</button>
+                </div>
+            </div>
+            <div class="table-wrapper">
+                <table id="managersTable">
+                    <thead>
+                        <tr><th>Nome</th><th>NIF</th><th>Género</th><th>Email</th><th>Data Criação</th><th>Ações</th></tr>
+                    </thead>
+                    <tbody id="managersBody">
+                        <tr><td colspan="6" class="loading">Carregando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Admins Panel -->
+        <div id="admins" class="panel">
+            <div class="panel-header">
+                <h2>🔐 Gestão de Administradores</h2>
+                <div>
+                    <button type="button" class="btn-add" data-action="showAddAdminModal">➕ Adicionar Admin</button>
+                </div>
+            </div>
+            <div class="table-wrapper">
+                <table id="adminsTable">
+                    <thead>
+                        <tr><th>Nome</th><th>NIF</th><th>Género</th><th>Email</th><th>Data Criação</th><th>Ações</th></tr>
+                    </thead>
+                    <tbody id="adminsBody">
+                        <tr><td colspan="6" class="loading">Carregando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Edit -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Editar</h3>
+                <button type="button" class="close-modal" data-action="closeModal" aria-label="Fechar">&times;</button>
+            </div>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <!-- Modal for Add -->
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="addModalTitle">Adicionar</h3>
+                <button type="button" class="close-modal" data-action="closeAddModal" aria-label="Fechar">&times;</button>
+            </div>
+            <div id="addModalBody"></div>
+        </div>
+    </div>
+
+    <script src="/js/ws-client.js"></script>
+    <script src="/js/consola.js"></script>
+</body>
+</html>

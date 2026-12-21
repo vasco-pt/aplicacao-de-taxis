@@ -1,0 +1,933 @@
+openapi: 3.0.3
+info:
+  title: PTIR Taxi System API
+  version: 0.2.0
+  description: |
+    Especificacao resumida alinhada com os endpoints atualmente montados em /api.
+    Os aliases sem /api existem por compatibilidade mas nao sao documentados aqui.
+servers:
+  - url: http://localhost:5000
+security:
+  - bearerAuth: []
+tags:
+  - name: Health
+  - name: Auth
+  - name: Drivers
+  - name: Passengers
+  - name: Rides
+  - name: Taxis
+  - name: Turns
+  - name: Refuels
+  - name: Invoices
+  - name: Admins
+  - name: Managers
+  - name: Users
+  - name: VehicleCatalog
+paths:
+  /api/test-write:
+    post:
+      tags: [Health]
+      summary: Escreve um registo de teste na base de dados
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+      responses:
+        '201':
+          description: Registo criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestWriteResponse'
+        '401': { description: Token em falta ou invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '503':
+          description: Base de dados não disponível
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageOnly'
+  /api/test-read:
+    get:
+      tags: [Health]
+      summary: Lê registos de teste da base de dados
+      responses:
+        '200':
+          description: Lista de registos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TestWriteResponse/properties/data'
+        '401': { description: Token em falta ou invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '503':
+          description: Base de dados não disponível
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageOnly'
+  /api/health:
+    get:
+      tags: [Health]
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FreeObject'
+      responses:
+        '200':
+          description: Login com token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400': { description: Dados em falta, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '401': { description: Credenciais invalidas, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '503': { description: Base de dados indisponivel, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+  /api/auth/me:
+    get:
+      tags: [Auth]
+      responses:
+        '200':
+          description: Payload autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FreeObject'
+        '401': { description: Token em falta ou invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+  /api/drivers:
+    get:
+      tags: [Drivers]
+      responses:
+        '200': { description: Lista de motoristas, content: { application/json: { schema: { $ref: '#/components/schemas/ObjectArray' } } } }
+        '401': { description: Token em falta ou invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+    post:
+      tags: [Drivers]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FreeObject'
+      responses:
+        '201': { description: Motorista criado, content: { application/json: { schema: { $ref: '#/components/schemas/FreeObject' } } } }
+        '400': { description: Dados invalidos, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '409': { description: Duplicado, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+  /api/drivers/{id}:
+    parameters: [ { $ref: '#/components/parameters/EntityId' } ]
+    get:
+      tags: [Drivers]
+      responses:
+        '200': { description: Motorista, content: { application/json: { schema: { $ref: '#/components/schemas/FreeObject' } } } }
+        '400': { description: ID invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '404': { description: Nao encontrado, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+    put:
+      tags: [Drivers]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FreeObject'
+      responses:
+        '200': { description: Motorista atualizado, content: { application/json: { schema: { $ref: '#/components/schemas/FreeObject' } } } }
+        '400': { description: Pedido invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '404': { description: Nao encontrado, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '409': { description: Conflito, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+    delete:
+      tags: [Drivers]
+      responses:
+        '200': { description: Motorista removido, content: { application/json: { schema: { $ref: '#/components/schemas/MessageOnly' } } } }
+        '400': { description: ID invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '404': { description: Nao encontrado, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+  /api/passengers:
+    get:
+      tags: [Passengers]
+      responses:
+        '200': { description: Lista de passageiros, content: { application/json: { schema: { $ref: '#/components/schemas/ObjectArray' } } } }
+        '401': { description: Token em falta ou invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+    post:
+      tags: [Passengers]
+      summary: Criar passageiro (rota autenticada)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FreeObject'
+      responses:
+        '201': { description: Passageiro criado, content: { application/json: { schema: { $ref: '#/components/schemas/FreeObject' } } } }
+        '400': { description: Dados invalidos, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '401': { description: Token em falta ou invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '409': { description: Duplicado, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+  /api/passengers/{id}:
+    parameters: [ { $ref: '#/components/parameters/EntityId' } ]
+    get:
+      tags: [Passengers]
+      responses:
+        '200': { description: Passageiro, content: { application/json: { schema: { $ref: '#/components/schemas/FreeObject' } } } }
+        '400': { description: ID invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '401': { description: Token em falta ou invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '404': { description: Nao encontrado, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+    put:
+      tags: [Passengers]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FreeObject'
+      responses:
+        '200': { description: Passageiro atualizado, content: { application/json: { schema: { $ref: '#/components/schemas/FreeObject' } } } }
+        '400': { description: Pedido invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '401': { description: Token em falta ou invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '404': { description: Nao encontrado, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '409': { description: Conflito, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+    delete:
+      tags: [Passengers]
+      responses:
+        '200': { description: Passageiro removido, content: { application/json: { schema: { $ref: '#/components/schemas/MessageOnly' } } } }
+        '400': { description: ID invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '401': { description: Token em falta ou invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '404': { description: Nao encontrado, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+  /api/rides:
+    get:
+      tags: [Rides]
+      responses:
+        '200': { description: Lista de viagens, content: { application/json: { schema: { $ref: '#/components/schemas/ObjectArray' } } } }
+        '401': { description: Token em falta ou invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+    post:
+      tags: [Rides]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FreeObject'
+      responses:
+        '201': { description: Viagem criada, content: { application/json: { schema: { $ref: '#/components/schemas/FreeObject' } } } }
+        '400': { description: Validacao falhou, content: { application/json: { schema: { $ref: '#/components/schemas/ValidationErrorResponse' } } } }
+        '401': { description: Token em falta ou invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+  /api/rides/{id}:
+    parameters: [ { $ref: '#/components/parameters/EntityId' } ]
+    get:
+      tags: [Rides]
+      responses:
+        '200': { description: Viagem, content: { application/json: { schema: { $ref: '#/components/schemas/FreeObject' } } } }
+        '400': { description: ID invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '404': { description: Nao encontrado, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+    put:
+      tags: [Rides]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FreeObject'
+      responses:
+        '200': { description: Viagem atualizada, content: { application/json: { schema: { $ref: '#/components/schemas/FreeObject' } } } }
+        '400': { description: Validacao falhou, content: { application/json: { schema: { $ref: '#/components/schemas/ValidationErrorResponse' } } } }
+        '404': { description: Nao encontrado, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+    delete:
+      tags: [Rides]
+      responses:
+        '200': { description: Viagem removida, content: { application/json: { schema: { $ref: '#/components/schemas/MessageOnly' } } } }
+        '400': { description: ID invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '404': { description: Nao encontrado, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+  /api/rides/{id}/status:
+    patch:
+      summary: Atualizar estado da viagem (incluindo cancelamento)
+      tags: [Rides]
+      parameters: [ { $ref: '#/components/parameters/EntityId' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RideStatusUpdateRequest'
+      responses:
+        '200': { description: Estado atualizado, content: { application/json: { schema: { $ref: '#/components/schemas/FreeObject' } } } }
+        '400': { description: Pedido invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '404': { description: Nao encontrado, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+  /api/rides/{id}/start:
+    parameters: [ { $ref: '#/components/parameters/EntityId' } ]
+    post:
+      tags: [Rides]
+      summary: Iniciar viagem aceite (transicao accepted -> ongoing)
+      responses:
+        '200': { description: Viagem atualizada, content: { application/json: { schema: { $ref: '#/components/schemas/FreeObject' } } } }
+        '400': { description: ID invalido ou transicao de estado invalida, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '401': { description: Token em falta ou invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '403': { description: Sem permissao para iniciar esta viagem, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '404': { description: Viagem nao encontrada, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+  /api/rides/{id}/finish:
+    parameters: [ { $ref: '#/components/parameters/EntityId' } ]
+    post:
+      tags: [Rides]
+      summary: Concluir viagem em curso (transicao ongoing -> completed; gera fatura automaticamente)
+      responses:
+        '200': { description: Viagem concluida; fatura gerada automaticamente se ainda nao existir, content: { application/json: { schema: { $ref: '#/components/schemas/FreeObject' } } } }
+        '400': { description: ID invalido ou transicao de estado invalida, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '401': { description: Token em falta ou invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '403': { description: Sem permissao para concluir esta viagem, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '404': { description: Viagem nao encontrada, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+  /api/taxis:
+    get:
+      tags: [Taxis]
+      responses:
+        '200': { description: Lista de taxis, content: { application/json: { schema: { $ref: '#/components/schemas/ObjectArray' } } } }
+    post:
+      tags: [Taxis]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FreeObject'
+      responses:
+        '201': { description: Taxi criado, content: { application/json: { schema: { $ref: '#/components/schemas/FreeObject' } } } }
+        '400': { description: Dados invalidos, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '409': { description: Duplicado, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+  /api/taxis/{id}:
+    parameters: [ { $ref: '#/components/parameters/EntityId' } ]
+    get:
+      tags: [Taxis]
+      responses:
+        '200': { description: Taxi, content: { application/json: { schema: { $ref: '#/components/schemas/FreeObject' } } } }
+        '404': { description: Nao encontrado, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+    put:
+      tags: [Taxis]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FreeObject'
+      responses:
+        '200': { description: Taxi atualizado, content: { application/json: { schema: { $ref: '#/components/schemas/FreeObject' } } } }
+        '404': { description: Nao encontrado, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+    delete:
+      tags: [Taxis]
+      responses:
+        '200': { description: Taxi removido, content: { application/json: { schema: { $ref: '#/components/schemas/MessageOnly' } } } }
+        '404': { description: Nao encontrado, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+  /api/taxis/driver/{driverId}:
+    get:
+      tags: [Taxis]
+      parameters: [ { $ref: '#/components/parameters/DriverId' } ]
+      responses:
+        '200': { description: Taxi do motorista, content: { application/json: { schema: { $ref: '#/components/schemas/FreeObject' } } } }
+        '404': { description: Nao encontrado, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+  /api/taxis/available/turn/{turnId}:
+    get:
+      tags: [Taxis]
+      summary: Lista taxis disponiveis para um turno (sem conflito de horario com outros turnos)
+      parameters: [ { $ref: '#/components/parameters/TurnId' } ]
+      responses:
+        '200': { description: Lista de taxis disponiveis, content: { application/json: { schema: { $ref: '#/components/schemas/DataArrayResponse' } } } }
+        '400': { description: ID de turno invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '401': { description: Token em falta ou invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '404': { description: Turno nao encontrado, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+  /api/turns:
+    get:
+      tags: [Turns]
+      responses:
+        '200': { description: Lista de turnos, content: { application/json: { schema: { $ref: '#/components/schemas/SuccessDataArrayResponse' } } } }
+    post:
+      tags: [Turns]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FreeObject'
+      responses:
+        '201': { description: Turno criado, content: { application/json: { schema: { $ref: '#/components/schemas/SuccessDataObjectResponse' } } } }
+        '400': { description: Dados invalidos, content: { application/json: { schema: { $ref: '#/components/schemas/FailureResponse' } } } }
+  /api/turns/{id}:
+    parameters: [ { $ref: '#/components/parameters/EntityId' } ]
+    get:
+      tags: [Turns]
+      responses:
+        '200': { description: Turno, content: { application/json: { schema: { $ref: '#/components/schemas/SuccessDataObjectResponse' } } } }
+        '404': { description: Nao encontrado, content: { application/json: { schema: { $ref: '#/components/schemas/FailureResponse' } } } }
+    put:
+      tags: [Turns]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FreeObject'
+      responses:
+        '200': { description: Turno atualizado, content: { application/json: { schema: { $ref: '#/components/schemas/SuccessDataObjectResponse' } } } }
+        '400': { description: Dados invalidos, content: { application/json: { schema: { $ref: '#/components/schemas/FailureResponse' } } } }
+        '404': { description: Nao encontrado, content: { application/json: { schema: { $ref: '#/components/schemas/FailureResponse' } } } }
+    delete:
+      tags: [Turns]
+      responses:
+        '200': { description: Turno removido, content: { application/json: { schema: { $ref: '#/components/schemas/SuccessMessageResponse' } } } }
+        '400': { description: Erro ao remover, content: { application/json: { schema: { $ref: '#/components/schemas/FailureResponse' } } } }
+  /api/turns/driver/{driverId}:
+    get:
+      tags: [Turns]
+      parameters: [ { $ref: '#/components/parameters/DriverId' } ]
+      responses:
+        '200': { description: Turnos do motorista, content: { application/json: { schema: { $ref: '#/components/schemas/SuccessDataArrayResponse' } } } }
+        '400': { description: Pedido invalido, content: { application/json: { schema: { $ref: '#/components/schemas/FailureResponse' } } } }
+  /api/refuels:
+    get:
+      tags: [Refuels]
+      responses:
+        '200': { description: Lista de abastecimentos, content: { application/json: { schema: { $ref: '#/components/schemas/SuccessDataArrayResponse' } } } }
+    post:
+      tags: [Refuels]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefuelCreateRequest'
+      responses:
+        '201': { description: Abastecimento criado, content: { application/json: { schema: { $ref: '#/components/schemas/SuccessDataObjectResponse' } } } }
+        '400': { description: Dados invalidos, content: { application/json: { schema: { $ref: '#/components/schemas/FailureResponse' } } } }
+  /api/refuels/{id}:
+    parameters: [ { $ref: '#/components/parameters/EntityId' } ]
+    get:
+      tags: [Refuels]
+      responses:
+        '200': { description: Abastecimento, content: { application/json: { schema: { $ref: '#/components/schemas/SuccessDataObjectResponse' } } } }
+        '404': { description: Nao encontrado, content: { application/json: { schema: { $ref: '#/components/schemas/FailureResponse' } } } }
+    put:
+      tags: [Refuels]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FreeObject'
+      responses:
+        '200': { description: Abastecimento atualizado, content: { application/json: { schema: { $ref: '#/components/schemas/SuccessDataObjectResponse' } } } }
+        '400': { description: Dados invalidos, content: { application/json: { schema: { $ref: '#/components/schemas/FailureResponse' } } } }
+    delete:
+      tags: [Refuels]
+      responses:
+        '200': { description: Abastecimento removido, content: { application/json: { schema: { $ref: '#/components/schemas/SuccessMessageResponse' } } } }
+        '400': { description: Erro ao remover, content: { application/json: { schema: { $ref: '#/components/schemas/FailureResponse' } } } }
+  /api/refuels/taxi/{taxiId}:
+    get:
+      tags: [Refuels]
+      summary: Historico de abastecimentos de um taxi, ordenado do mais recente para o mais antigo.
+      parameters: [ { $ref: '#/components/parameters/TaxiId' } ]
+      responses:
+        '200': { description: Abastecimentos do taxi, content: { application/json: { schema: { $ref: '#/components/schemas/SuccessCountDataArrayResponse' } } } }
+        '400': { description: Pedido invalido, content: { application/json: { schema: { $ref: '#/components/schemas/FailureResponse' } } } }
+        '404': { description: Taxi nao encontrado, content: { application/json: { schema: { $ref: '#/components/schemas/FailureResponse' } } } }
+  /api/taxis/{taxiId}/refuels:
+    get:
+      tags: [Refuels, Taxis]
+      summary: Alias para consultar o historico de abastecimentos de um taxi.
+      parameters: [ { $ref: '#/components/parameters/TaxiId' } ]
+      responses:
+        '200': { description: Abastecimentos do taxi, content: { application/json: { schema: { $ref: '#/components/schemas/SuccessCountDataArrayResponse' } } } }
+        '400': { description: Pedido invalido, content: { application/json: { schema: { $ref: '#/components/schemas/FailureResponse' } } } }
+        '404': { description: Taxi nao encontrado, content: { application/json: { schema: { $ref: '#/components/schemas/FailureResponse' } } } }
+  /api/refuels/driver/{driverId}:
+    get:
+      tags: [Refuels]
+      parameters: [ { $ref: '#/components/parameters/DriverId' } ]
+      responses:
+        '200': { description: Abastecimentos do motorista, content: { application/json: { schema: { $ref: '#/components/schemas/SuccessDataArrayResponse' } } } }
+        '400': { description: Pedido invalido, content: { application/json: { schema: { $ref: '#/components/schemas/FailureResponse' } } } }
+  /api/invoices:
+    get:
+      tags: [Invoices]
+      responses:
+        '200': { description: Lista de faturas, content: { application/json: { schema: { $ref: '#/components/schemas/SuccessDataArrayResponse' } } } }
+    post:
+      tags: [Invoices]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoiceCreateRequest'
+      responses:
+        '201': { description: Fatura gerada automaticamente a partir de viagem concluida, content: { application/json: { schema: { $ref: '#/components/schemas/SuccessDataObjectResponse' } } } }
+        '400': { description: Dados invalidos, content: { application/json: { schema: { $ref: '#/components/schemas/FailureResponse' } } } }
+        '404': { description: Viagem nao encontrada, content: { application/json: { schema: { $ref: '#/components/schemas/FailureResponse' } } } }
+  /api/invoices/{id}:
+    parameters: [ { $ref: '#/components/parameters/EntityId' } ]
+    get:
+      tags: [Invoices]
+      responses:
+        '200': { description: Fatura, content: { application/json: { schema: { $ref: '#/components/schemas/SuccessDataObjectResponse' } } } }
+        '404': { description: Nao encontrado, content: { application/json: { schema: { $ref: '#/components/schemas/FailureResponse' } } } }
+    put:
+      tags: [Invoices]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FreeObject'
+      responses:
+        '200': { description: Fatura atualizada, content: { application/json: { schema: { $ref: '#/components/schemas/SuccessDataObjectResponse' } } } }
+        '400': { description: Dados invalidos, content: { application/json: { schema: { $ref: '#/components/schemas/FailureResponse' } } } }
+    delete:
+      tags: [Invoices]
+      responses:
+        '200': { description: Fatura removida, content: { application/json: { schema: { $ref: '#/components/schemas/SuccessMessageResponse' } } } }
+        '400': { description: Erro ao remover, content: { application/json: { schema: { $ref: '#/components/schemas/FailureResponse' } } } }
+  /api/invoices/{id}/payment:
+    parameters: [ { $ref: '#/components/parameters/EntityId' } ]
+    post:
+      tags: [Invoices]
+      summary: Registar pagamento de uma fatura de viagem concluida
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoicePaymentRequest'
+      responses:
+        '200': { description: Pagamento registado, content: { application/json: { schema: { $ref: '#/components/schemas/SuccessDataObjectResponse' } } } }
+        '400': { description: Pagamento invalido, content: { application/json: { schema: { $ref: '#/components/schemas/FailureResponse' } } } }
+        '403': { description: Sem permissao para registar pagamento, content: { application/json: { schema: { $ref: '#/components/schemas/FailureResponse' } } } }
+        '404': { description: Fatura nao encontrada, content: { application/json: { schema: { $ref: '#/components/schemas/FailureResponse' } } } }
+        '409': { description: Fatura ja paga, content: { application/json: { schema: { $ref: '#/components/schemas/FailureResponse' } } } }
+  /api/invoices/taxi/{taxiId}:
+    get:
+      tags: [Invoices]
+      parameters: [ { $ref: '#/components/parameters/TaxiId' } ]
+      responses:
+        '200': { description: Faturas do taxi, content: { application/json: { schema: { $ref: '#/components/schemas/SuccessCountDataArrayResponse' } } } }
+        '400': { description: Pedido invalido, content: { application/json: { schema: { $ref: '#/components/schemas/FailureResponse' } } } }
+  /api/invoices/driver/{driverId}:
+    get:
+      tags: [Invoices]
+      parameters: [ { $ref: '#/components/parameters/DriverId' } ]
+      responses:
+        '200': { description: Faturas do motorista, content: { application/json: { schema: { $ref: '#/components/schemas/SuccessDataArrayResponse' } } } }
+        '400': { description: Pedido invalido, content: { application/json: { schema: { $ref: '#/components/schemas/FailureResponse' } } } }
+  /api/invoices/me:
+    get:
+      tags: [Invoices]
+      summary: Faturas do passageiro autenticado
+      responses:
+        '200': { description: Lista de faturas do passageiro, content: { application/json: { schema: { $ref: '#/components/schemas/SuccessDataArrayResponse' } } } }
+        '401': { description: Token em falta ou invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '403': { description: Apenas passageiros podem usar este endpoint, content: { application/json: { schema: { $ref: '#/components/schemas/FailureResponse' } } } }
+  /api/admins:
+    get:
+      tags: [Admins]
+      summary: Lista todos os administradores (apenas admin)
+      responses:
+        '200': { description: Lista de administradores, content: { application/json: { schema: { $ref: '#/components/schemas/ObjectArray' } } } }
+        '401': { description: Token em falta ou invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '403': { description: Apenas administradores, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+    post:
+      tags: [Admins]
+      summary: Criar novo administrador (apenas admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FreeObject'
+      responses:
+        '201': { description: Administrador criado, content: { application/json: { schema: { $ref: '#/components/schemas/FreeObject' } } } }
+        '400': { description: Dados invalidos ou password fraca, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '401': { description: Token em falta ou invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '403': { description: Apenas administradores, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '409': { description: NIF ou email ja existe, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+  /api/admins/{id}:
+    parameters: [ { $ref: '#/components/parameters/EntityId' } ]
+    delete:
+      tags: [Admins]
+      summary: Eliminar administrador (apenas admin; nao pode eliminar a propria conta)
+      responses:
+        '200': { description: Administrador eliminado, content: { application/json: { schema: { $ref: '#/components/schemas/MessageOnly' } } } }
+        '400': { description: ID invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '401': { description: Token em falta ou invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '403': { description: Apenas administradores, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '404': { description: Nao encontrado, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '409': { description: Nao pode eliminar a propria conta de administrador, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+  /api/managers:
+    get:
+      tags: [Managers]
+      summary: Lista todos os gestores (admin ou gestor)
+      responses:
+        '200': { description: Lista de gestores, content: { application/json: { schema: { $ref: '#/components/schemas/ObjectArray' } } } }
+        '401': { description: Token em falta ou invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '403': { description: Apenas admin ou gestor, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+    post:
+      tags: [Managers]
+      summary: Criar novo gestor (apenas admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FreeObject'
+      responses:
+        '201': { description: Gestor criado, content: { application/json: { schema: { $ref: '#/components/schemas/FreeObject' } } } }
+        '400': { description: Dados invalidos ou password fraca, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '401': { description: Token em falta ou invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '403': { description: Apenas administradores, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '409': { description: NIF ou email ja existe, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+  /api/managers/{id}:
+    parameters: [ { $ref: '#/components/parameters/EntityId' } ]
+    delete:
+      tags: [Managers]
+      summary: Eliminar gestor (apenas admin)
+      responses:
+        '200': { description: Gestor eliminado, content: { application/json: { schema: { $ref: '#/components/schemas/MessageOnly' } } } }
+        '400': { description: ID invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '401': { description: Token em falta ou invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '403': { description: Apenas administradores, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '404': { description: Nao encontrado, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+  /api/users:
+    get:
+      tags: [Users]
+      summary: Lista todos os utilizadores de todos os tipos, ordenados por tipo e nome (apenas admin)
+      responses:
+        '200': { description: Lista de utilizadores, content: { application/json: { schema: { $ref: '#/components/schemas/ObjectArray' } } } }
+        '401': { description: Token em falta ou invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '403': { description: Apenas administradores, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+  /api/vehicle-brands:
+    get:
+      tags: [VehicleCatalog]
+      summary: Lista marcas de veiculo (todos os utilizadores autenticados)
+      responses:
+        '200': { description: Lista de marcas, content: { application/json: { schema: { $ref: '#/components/schemas/DataArrayResponse' } } } }
+        '401': { description: Token em falta ou invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+    post:
+      tags: [VehicleCatalog]
+      summary: Criar marca de veiculo (admin ou gestor)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+      responses:
+        '201': { description: Marca criada, content: { application/json: { schema: { $ref: '#/components/schemas/FreeObject' } } } }
+        '400': { description: Nome em falta, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '401': { description: Token em falta ou invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '403': { description: Apenas admin ou gestor, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '409': { description: Marca ja existe, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+  /api/vehicle-models:
+    get:
+      tags: [VehicleCatalog]
+      summary: Lista modelos de veiculo, opcionalmente filtrados por marca (todos os utilizadores autenticados)
+      parameters:
+        - name: brand
+          in: query
+          required: false
+          schema: { type: string }
+          description: ID da marca para filtrar
+      responses:
+        '200': { description: Lista de modelos, content: { application/json: { schema: { $ref: '#/components/schemas/DataArrayResponse' } } } }
+        '400': { description: ID de marca invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '401': { description: Token em falta ou invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+    post:
+      tags: [VehicleCatalog]
+      summary: Criar modelo de veiculo (admin ou gestor)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, brand]
+              properties:
+                name:
+                  type: string
+                brand:
+                  type: string
+                  description: ID da marca
+      responses:
+        '201': { description: Modelo criado, content: { application/json: { schema: { $ref: '#/components/schemas/FreeObject' } } } }
+        '400': { description: Dados invalidos, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '401': { description: Token em falta ou invalido, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '403': { description: Apenas admin ou gestor, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '404': { description: Marca nao encontrada, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '409': { description: Modelo ja existe para esta marca, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    EntityId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+    DriverId:
+      name: driverId
+      in: path
+      required: true
+      schema: { type: string }
+    TaxiId:
+      name: taxiId
+      in: path
+      required: true
+      schema: { type: string }
+    TurnId:
+      name: turnId
+      in: path
+      required: true
+      schema: { type: string }
+  schemas:
+    FreeObject:
+      type: object
+      additionalProperties: true
+    RideStatusUpdateRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [pending, accepted, ongoing, completed, cancelled]
+          description: |
+            Estados validos. Transicoes permitidas:
+            pending -> accepted | cancelled
+            accepted -> ongoing | cancelled
+            ongoing -> completed
+    RideObject:
+      type: object
+      additionalProperties: true
+      properties:
+        acceptedBy:
+          type: object
+          nullable: true
+          additionalProperties: true
+        invoice:
+          type: object
+          nullable: true
+          additionalProperties: true
+    InvoiceCreateRequest:
+      type: object
+      required: [ride]
+      properties:
+        ride:
+          type: string
+          description: ID da viagem concluida a faturar.
+        tipo_fatura:
+          type: string
+          enum: [Simplificada, Completa]
+          default: Simplificada
+    RefuelCreateRequest:
+      type: object
+      required: [turn, tipo_combustivel, quantidade, quilometragem_atual]
+      properties:
+        turn:
+          type: string
+          description: ID do turno associado; o taxi e o motorista sao derivados do turno.
+        taxi:
+          type: string
+          description: ID do taxi; opcional quando turn e indicado, usado para validacao de consistencia.
+        tipo_combustivel:
+          type: string
+          enum: [Gasolina, Gasoleo, Gasóleo, GPL, Eletricidade]
+        quantidade:
+          type: number
+          minimum: 0
+        quilometragem_atual:
+          type: number
+          minimum: 0
+        dataInicio:
+          type: string
+          format: date-time
+        dataFim:
+          type: string
+          format: date-time
+    InvoicePaymentRequest:
+      type: object
+      required: [metodo_pagamento]
+      properties:
+        metodo_pagamento:
+          type: string
+          enum: [dinheiro, cartao, MBWay, outro]
+        valor_pago:
+          type: number
+          minimum: 0
+    ObjectArray:
+      type: array
+      items:
+        type: object
+        additionalProperties: true
+    DataArrayResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+    HealthResponse:
+      type: object
+      required: [status, hostname, database]
+      properties:
+        status:
+          type: string
+        hostname:
+          type: string
+        database:
+          type: string
+          enum: [connected, disconnected]
+        instance:
+          type: string
+    TestWriteResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          required: [_id, message, hostname, timestamp]
+          properties:
+            _id:
+              type: string
+            message:
+              type: string
+            hostname:
+              type: string
+            timestamp:
+              type: string
+              format: date-time
+    MessageOnly:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+    ErrorResponse:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+    FailureResponse:
+      type: object
+      required: [success, message]
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+    SuccessMessageResponse:
+      type: object
+      required: [success, message]
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+    ValidationErrorResponse:
+      type: object
+      required: [success, message, errors]
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        errors:
+          type: array
+          items:
+            type: string
+    LoginResponse:
+      type: object
+      required: [message, token, user, type, roles]
+      properties:
+        message:
+          type: string
+        token:
+          type: string
+        user:
+          type: object
+          additionalProperties: true
+        type:
+          type: string
+        roles:
+          type: array
+          items:
+            type: string
+        driver:
+          type: object
+          additionalProperties: true
+        passenger:
+          type: object
+          additionalProperties: true
+        admin:
+          type: object
+          additionalProperties: true
+        manager:
+          type: object
+          additionalProperties: true
+    SuccessDataObjectResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          additionalProperties: true
+    SuccessDataArrayResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+        data:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+    SuccessCountDataArrayResponse:
+      type: object
+      required: [success, count, data]
+      properties:
+        success:
+          type: boolean
+        count:
+          type: integer
+        data:
+          type: array
+          items:
+            type: object
+            additionalProperties: true

@@ -1,0 +1,73 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: ptir-redis
+    networks:
+      - internal_net
+    restart: unless-stopped
+    expose:
+      - "6379"
+
+  backend-1:
+    build:
+      context: ./app/backend
+    container_name: backend-1
+    hostname: backend-1
+    volumes:
+      - ./app/backend:/app
+      - /app/node_modules
+    networks:
+      - internal_net
+    depends_on:
+      - redis
+    environment:
+      PORT: 5000
+      MONGODB_URI: ${MONGODB_URI:-mongodb://mongo-primary:27017,mongo-backup:27017/taxi_system?replicaSet=rs0&readPreference=primaryPreferred&serverSelectionTimeoutMS=5000}
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-in-production}
+      SALT_ROUNDS: ${SALT_ROUNDS:-10}
+      TOKEN_EXPIRATION: ${TOKEN_EXPIRATION:-24h}
+      INSTANCE_ID: ${BACKEND_1_INSTANCE_ID:-backend-1}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+    expose:
+      - "5000"
+
+  backend-2:
+    build:
+      context: ./app/backend
+    container_name: backend-2
+    hostname: backend-2
+    volumes:
+      - ./app/backend:/app
+      - /app/node_modules
+    networks:
+      - internal_net
+    depends_on:
+      - redis
+    environment:
+      PORT: 5000
+      MONGODB_URI: ${MONGODB_URI:-mongodb://mongo-primary:27017,mongo-backup:27017/taxi_system?replicaSet=rs0&readPreference=primaryPreferred&serverSelectionTimeoutMS=5000}
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-in-production}
+      SALT_ROUNDS: ${SALT_ROUNDS:-10}
+      TOKEN_EXPIRATION: ${TOKEN_EXPIRATION:-24h}
+      INSTANCE_ID: ${BACKEND_2_INSTANCE_ID:-backend-2}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+    expose:
+      - "5000"
+
+networks:
+  internal_net:
+    external: false

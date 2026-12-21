@@ -1,0 +1,116 @@
+services:
+  mongo-primary:
+    image: mongo:7
+    container_name: mongo-primary
+    command: mongod --replSet rs0 --bind_ip_all
+    networks:
+      - internal_net
+    volumes:
+      - mongo_primary_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--host", "127.0.0.1", "--eval", "db.adminCommand({ ping: 1 }).ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+    expose:
+      - "27017"
+
+  mongo-backup:
+    image: mongo:7
+    container_name: mongo-backup
+    command: mongod --replSet rs0 --bind_ip_all
+    networks:
+      - internal_net
+    volumes:
+      - mongo_backup_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--host", "127.0.0.1", "--eval", "db.adminCommand({ ping: 1 }).ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+    expose:
+      - "27017"
+
+  mongo-init:
+    image: mongo:7
+    container_name: mongo-init
+    networks:
+      - internal_net
+    environment:
+      MONGO_PRIMARY_REPLICA_HOST: ${MONGO_PRIMARY_REPLICA_HOST:-mongo-primary:27017}
+      MONGO_BACKUP_REPLICA_HOST: ${MONGO_BACKUP_REPLICA_HOST:-mongo-backup:27017}
+      MONGO_ARBITER_REPLICA_HOST: ${MONGO_ARBITER_REPLICA_HOST:-mongo-arbiter:27017}
+    depends_on:
+      mongo-primary:
+        condition: service_healthy
+      mongo-backup:
+        condition: service_healthy
+      mongo-arbiter:
+        condition: service_started
+    restart: "no"
+    command:
+      - /bin/sh
+      - -c
+      - |
+        mongosh --host mongo-primary --eval '
+          const primaryHost = process.env.MONGO_PRIMARY_REPLICA_HOST || "mongo-primary:27017";
+          const backupHost = process.env.MONGO_BACKUP_REPLICA_HOST || "mongo-backup:27017";
+          const arbiterHost = process.env.MONGO_ARBITER_REPLICA_HOST || "mongo-arbiter:27017";
+
+          try {
+            const status = rs.status();
+            if (status.ok === 1) {
+              print("Replica set rs0 ja inicializado.");
+              quit(0);
+            }
+          } catch (error) {
+            print("Replica set ainda nao inicializado. A iniciar agora...");
+          }
+
+          rs.initiate({
+            _id: "rs0",
+            members: [
+              { _id: 0, host: primaryHost, priority: 2 },
+              { _id: 1, host: backupHost, priority: 1 },
+              { _id: 2, host: arbiterHost, arbiterOnly: true }
+            ]
+          });
+
+          let attempts = 0;
+          while (attempts < 30) {
+            try {
+              const hello = db.hello();
+              if (hello.isWritablePrimary || hello.secondary) {
+                print("Replica set rs0 pronto.");
+                quit(0);
+              }
+            } catch (error) {}
+            sleep(2000);
+            attempts += 1;
+          }
+
+          print("Replica set rs0 nao ficou pronto a tempo.");
+          quit(1);
+        '
+
+  mongo-arbiter:
+    image: mongo:7
+    container_name: mongo-arbiter
+    command: mongod --replSet rs0 --bind_ip_all
+    networks:
+      - internal_net
+    restart: unless-stopped
+    expose:
+      - "27017"
+
+networks:
+  internal_net:
+    external: false
+
+volumes:
+  mongo_primary_data:
+  mongo_backup_data:

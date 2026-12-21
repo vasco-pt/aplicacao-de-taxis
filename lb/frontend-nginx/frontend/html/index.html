@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PTIR Taxi System</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="/css/index.css?v=3" />
+  </head>
+  <body>
+    <header class="site-header" aria-label="Cabeçalho principal">
+      <div class="site-header-inner">
+        <a class="brand-block" href="/" aria-label="PTIR Taxi System - página inicial">
+          <span class="brand-mark" aria-hidden="true">PT</span>
+          <span>
+            <strong>PTIR Taxi System</strong>
+            <small>Gestão web de táxis</small>
+          </span>
+        </a>
+
+        <nav class="section-nav" id="site-section-nav" aria-label="Navegação do painel" hidden></nav>
+
+        <button type="button" class="site-user-card" id="site-user-card" aria-label="Ver perfil da sessão" aria-haspopup="dialog">
+          <span class="site-user-label" id="site-user-label">Sessão</span>
+          <strong id="site-user-name">Por autenticar</strong>
+          <small id="site-user-role">Inicia sessão para aceder ao painel correspondente</small>
+        </button>
+      </div>
+    </header>
+
+    <main class="app-shell">
+      <section class="panel hero-panel">
+        <div class="hero-layout">
+          <div class="hero-copy">
+            <p class="eyebrow">Sistema Distribuído de Gestão</p>
+            <h1>PTIR Taxi System</h1>
+          </div>
+
+          <div class="hero-side">
+            <div class="hero-illustration">
+              <img
+                src="/images/taxi.svg"
+                alt="Ilustracao de um taxi amarelo"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel login-panel" id="login-view">
+        <div class="login-layout">
+          <div class="login-main">
+            <div class="panel-heading">
+              <h2>Login</h2>
+              <p id="login-error" class="message error" role="alert" aria-live="assertive" aria-atomic="true" hidden></p>
+            </div>
+
+            <form id="login-form" class="form-grid">
+              <label>
+                <span>NIF</span>
+                <input
+                  id="nif"
+                  name="nif"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="username"
+                  placeholder="123456789"
+                  required
+                />
+              </label>
+
+              <label>
+                <span>Password</span>
+                <input
+                  id="password"
+                  name="password"
+                  type="password"
+                  autocomplete="current-password"
+                  placeholder="password123"
+                  required
+                />
+              </label>
+
+              <button id="login-button" type="submit">Entrar</button>
+            </form>
+
+            <p style="margin-top: 1rem; text-align: center;">
+              Ainda nao tens conta? <a href="#" onclick="window.switchToPanel('signup'); return false;">Cria uma aqui</a>
+            </p>
+          </div>
+
+          <aside class="login-side">
+            <div class="login-aside-card">
+              <p class="aside-eyebrow">Acesso protegido</p>
+
+              <div class="status-card login-status-card">
+                <span class="status-label">Estado da sessao</span>
+                <strong id="session-status">Por autenticar</strong>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="panel signup-panel" id="signup-view" hidden>
+        <div class="login-layout">
+          <div class="login-main">
+            <div class="panel-heading">
+              <h2>Criar Conta</h2>
+              <p id="signup-error" class="message error" role="alert" aria-live="assertive" aria-atomic="true" hidden></p>
+            </div>
+
+            <form id="signup-form" class="form-grid form-compact">
+              <label>
+                <span>Nome Completo</span>
+                <input name="nome" type="text" placeholder="Nome Sobrenome" required />
+              </label>
+
+              <label>
+                <span>NIF</span>
+                <input name="nif" type="text" inputmode="numeric" placeholder="123456789" required />
+              </label>
+
+              <label>
+                <span>Email</span>
+                <input name="email" type="email" placeholder="exemplo@email.com" required />
+              </label>
+
+              <label>
+                <span>Genero</span>
+                <select name="genero">
+                  <option value="">Prefiro nao dizer</option>
+                  <option value="masculino">Masculino</option>
+                  <option value="feminino">Feminino</option>
+                </select>
+              </label>
+
+              <label>
+                <span>Password</span>
+                <input name="password" type="password" placeholder="min. 6 carateres (letras e numeros)" required />
+              </label>
+
+              <div class="roles-selection" style="grid-column: 1 / -1; margin-top: 0.5rem; padding: 1rem; background: var(--surface-raised); border-radius: 8px;">
+                <p style="margin-bottom: 0.8rem; font-weight: 600;">O que pretendes ser?</p>
+                <div style="display: flex; gap: 1.5rem; flex-wrap: wrap;">
+                  <label style="display: inline-flex; align-items: center; gap: 0.35rem; width: auto; font-size: 0.9rem; cursor: pointer; font-weight: 500;">
+                    <input type="checkbox" name="roles" value="passenger" checked style="width: 16px; height: 16px; margin: 0;" /> 
+                    <span>Passageiro</span>
+                  </label>
+                  <label style="display: inline-flex; align-items: center; gap: 0.35rem; width: auto; font-size: 0.9rem; cursor: pointer; font-weight: 500;">
+                    <input type="checkbox" name="roles" value="driver" id="signup-role-driver" style="width: 16px; height: 16px; margin: 0;" /> 
+                    <span>Motorista</span>
+                  </label>
+                  <label style="display: inline-flex; align-items: center; gap: 0.35rem; width: auto; font-size: 0.9rem; cursor: pointer; font-weight: 500;">
+                    <input type="checkbox" name="roles" value="gestor" style="width: 16px; height: 16px; margin: 0;" /> 
+                    <span>Gestor (Teste)</span>
+                  </label>
+                  <label style="display: inline-flex; align-items: center; gap: 0.35rem; width: auto; font-size: 0.9rem; cursor: pointer; font-weight: 500;">
+                    <input type="checkbox" name="roles" value="admin" style="width: 16px; height: 16px; margin: 0;" /> 
+                    <span>Administrador (Fins Académicos)</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Campos dinâmicos para Motorista -->
+              <div id="signup-driver-fields" style="grid-column: 1 / -1; margin-top: 0.25rem; padding: 1rem; border: 1px solid var(--border); border-radius: 8px;" hidden>
+                <p style="margin-bottom: 1rem; font-weight: 600; font-size: 0.9rem;">Dados de Motorista</p>
+                <div class="form-grid form-compact" style="padding: 0;">
+                  <label>
+                    <span>Num. Carta Conducao</span>
+                    <input name="driver_license" type="text" placeholder="Carta" />
+                  </label>
+                  <label>
+                    <span>Ano de Nascimento (4 digitos)</span>
+                    <input name="driver_birth" type="number" placeholder="Ex: 1995" />
+                  </label>
+                  <label style="grid-column: 1 / -1;">
+                    <span>Cidade</span>
+                    <input name="driver_city" type="text" placeholder="Lisboa" />
+                  </label>
+                  <label>
+                    <span>Rua</span>
+                    <input name="driver_street" type="text" />
+                  </label>
+                  <label>
+                    <span>Lote</span>
+                    <input name="driver_lot" type="text" />
+                  </label>
+                  <label>
+                    <span>Codigo Postal</span>
+                    <input name="driver_zip" type="text" placeholder="0000-000" />
+                  </label>
+                </div>
+              </div>
+
+              <button id="signup-button" type="submit" style="margin-top: 1rem;">Criar Conta</button>
+            </form>
+
+            <p style="margin-top: 1rem; text-align: center;">
+              Ja tens conta? <a href="#" onclick="window.switchToPanel('login'); return false;">Faz login aqui</a>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel dashboard-panel" id="dashboard-view" hidden>
+        <div class="panel-heading panel-heading-row">
+          <div>
+            <h2 id="dashboard-title">Dashboard</h2>
+            <p id="dashboard-subtitle">Dados carregados com o token recebido no login.</p>
+          </div>
+          <div class="dashboard-actions">
+            <button id="switch-to-gestor-button" type="button" class="secondary-button" hidden>
+              Painel Gestor
+            </button>
+            <button id="switch-to-passenger-button" type="button" class="secondary-button" hidden>
+              Painel Passageiro
+            </button>
+            <button id="switch-to-driver-button" type="button" class="secondary-button" hidden>
+              Painel Motorista
+            </button>
+            <button id="logout-button" type="button" class="logout-button">
+              Sair
+            </button>
+          </div>
+        </div>
+
+        <p id="dashboard-error" class="message error" role="alert" aria-live="assertive" aria-atomic="true" hidden></p>
+        <p id="dashboard-message" class="message success" role="status" aria-live="polite" aria-atomic="true" hidden></p>
+        <div class="driver-summary" id="driver-summary"></div>
+        <div class="driver-summary" id="admin-summary" hidden>
+          <strong id="admin-summary-title">Conta de administrador autenticada</strong>
+          <p>Abre a consola de administracao para gerir motoristas, passageiros, taxis, viagens, turnos, abastecimentos e faturas.</p>
+          <a class="console-link" href="/consola" id="admin-console-link">Ir para Consola de Administracao</a>
+        </div>
+
+        <div class="driver-summary" id="gestor-summary" hidden>
+          <strong>Conta de gestor autenticada</strong>
+          <p>Gere os turnos e associa motoristas a taxis no painel abaixo.</p>
+        </div>
+
+        <div id="gestor-panel" hidden>
+          <!-- Secção Turnos -->
+          <div id="gestor-turns-section">
+            <div class="cards-grid">
+              <article class="data-card" id="gestor-turns-card">
+                <div class="card-heading">
+                  <h3>Turnos</h3>
+                  <button id="refresh-gestor-button" type="button" class="secondary-button">Atualizar</button>
+                </div>
+                <p class="card-meta" id="gestor-turns-count">A carregar...</p>
+                <div class="table-wrapper">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Motorista</th>
+                        <th>Taxi</th>
+                        <th>Inicio</th>
+                        <th>Fim</th>
+                        <th>Acoes</th>
+                      </tr>
+                    </thead>
+                    <tbody id="gestor-turns-table"></tbody>
+                  </table>
+                </div>
+              </article>
+
+              <article class="data-card" id="gestor-create-turn-card">
+                <div class="card-heading">
+                  <h3>Novo Turno</h3>
+                </div>
+                <p id="gestor-error" class="message error" role="alert" aria-live="assertive" aria-atomic="true" hidden></p>
+                <form id="create-turn-form" class="form-grid turn-create-form" novalidate>
+                  <label>
+                    <span>Motorista</span>
+                    <select id="turn-driver" name="driver" required>
+                      <option value="">Selecionar motorista...</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>Taxi</span>
+                    <select id="turn-taxi" name="taxi" required>
+                      <option value="">Selecionar taxi...</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>Data</span>
+                    <input id="turn-date" name="turn-date" type="date" required />
+                  </label>
+                  <label>
+                    <span>Hora inicio</span>
+                    <input id="turn-time" name="turn-time" type="time" required />
+                  </label>
+                  <label>
+                    <span>Duracao (h)</span>
+                    <input id="turn-duration" name="duration" type="number" min="0.5" max="8" step="0.5" placeholder="8" required />
+                  </label>
+                  <button id="create-turn-button" type="submit">Criar turno</button>
+                  <p id="turn-end-display" class="turn-end-display card-meta">—</p>
+                </form>
+              </article>
+            </div>
+          </div>
+
+          <!-- Secção Carros -->
+          <div id="gestor-cars-section" hidden>
+            <div class="cards-grid">
+              <!-- Criar Carro -->
+              <article class="data-card" id="gestor-create-car-card">
+                <div class="card-heading">
+                  <h3>Criar Carro</h3>
+                </div>
+                <p id="gestor-car-error" class="message error" role="alert" aria-live="assertive" aria-atomic="true" hidden></p>
+                <form id="create-car-form" class="form-grid form-compact" novalidate>
+                  <label>
+                    <span>Matrícula</span>
+                    <input id="car-matricula" name="matricula" type="text" placeholder="AA-00-AA" required />
+                  </label>
+                  <label>
+                    <span>Marca</span>
+                    <input id="car-marca" name="marca" type="text" placeholder="Toyota" required />
+                  </label>
+                  <label>
+                    <span>Modelo</span>
+                    <input id="car-modelo" name="modelo" type="text" placeholder="Corolla" required />
+                  </label>
+                  <label>
+                    <span>Ano de Compra</span>
+                    <input id="car-ano" name="anoCompra" type="number" min="1900" placeholder="2020" required />
+                  </label>
+                  <label>
+                    <span>Tipo de Motor</span>
+                    <select id="car-motor" name="tipo_motor" required>
+                      <option value="">Selecionar...</option>
+                      <option value="combustão">Combustão</option>
+                      <option value="elétrico">Elétrico</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>Nível de Conforto</span>
+                    <select id="car-conforto" name="nivel_conforto">
+                      <option value="básico">Básico</option>
+                      <option value="luxuoso">Luxuoso</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>Quilometragem Atual (km)</span>
+                    <input id="car-km" name="quilometragem_atual" type="number" min="0" placeholder="0" />
+                  </label>
+                  <button id="create-car-button" type="submit">Criar Carro</button>
+                </form>
+              </article>
+
+              <!-- Lista de Carros -->
+              <article class="data-card" id="gestor-cars-list-card">
+                <div class="card-heading">
+                  <h3>Carros</h3>
+                  <button id="refresh-cars-button" type="button" class="secondary-button">Atualizar</button>
+                </div>
+
+                <div class="cars-filters">
+                  <div class="cars-filter-buttons">
+                    <button type="button" class="filter-btn active" data-filter="todos">Todos</button>
+                    <button type="button" class="filter-btn" data-filter="em-uso">Em uso</button>
+                    <button type="button" class="filter-btn" data-filter="sem-uso">Sem uso</button>
+                    <button type="button" class="filter-btn" data-filter="ultimos-usados">Últimos usados</button>
+                    <button type="button" class="filter-btn" data-filter="mais-abastecimentos">Mais abastecimentos</button>
+                    <button type="button" class="filter-btn" data-filter="abastecimento-recente">Abast. recente</button>
+                    <button type="button" class="filter-btn" data-filter="abastecimento-antigo">Abast. antigo</button>
+                    <button type="button" class="filter-btn" data-filter="luxuosos">Luxuosos</button>
+                    <button type="button" class="filter-btn" data-filter="basicos">Básicos</button>
+                  </div>
+                  <input id="car-search" type="search" class="cars-search-input" placeholder="Pesquisar matrícula, marca ou modelo..." />
+                </div>
+
+                <p class="card-meta" id="gestor-cars-count">A carregar...</p>
+                <div id="gestor-cars-list" class="cars-list"></div>
+              </article>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-grid" id="dashboard-stats">
+          <article class="stat-card" id="driver-name-card">
+            <span class="stat-label" id="user-name-label">Utilizador autenticado</span>
+            <strong class="stat-value" id="driver-name-stat">Sem sessao</strong>
+          </article>
+          <article class="stat-card" id="ride-total-card">
+            <span class="stat-label" id="ride-total-label">Viagens do motorista</span>
+            <strong class="stat-value" id="ride-total-stat">-</strong>
+          </article>
+          <article class="stat-card" id="last-updated-card">
+            <span class="stat-label">Ultima atualizacao</span>
+            <strong class="stat-value" id="last-updated-stat">Por carregar</strong>
+          </article>
+        </div>
+
+        <article class="data-card notifications-card" id="notifications-card">
+          <div class="card-heading">
+            <h3>Notificações</h3>
+            <button id="clear-notifications-button" type="button" class="secondary-button">Limpar</button>
+          </div>
+          <p class="card-meta" id="notifications-count">Sem notificações</p>
+          <div class="notifications-list" id="notifications-list"></div>
+        </article>
+
+        <section class="passenger-overview" id="passenger-overview" hidden>
+          <article class="data-card passenger-focus-card" id="passenger-active-ride-card">
+            <div class="card-heading">
+              <h3>Viagem atual</h3>
+              <span class="status-pill status-pending" id="passenger-active-status">Sem viagem</span>
+            </div>
+            <div id="passenger-active-ride-content" class="passenger-active-ride-content">
+              <p class="empty-state">Ainda nao existem viagens ativas.</p>
+            </div>
+          </article>
+
+          <article class="data-card passenger-metrics-card">
+            <div class="card-heading">
+              <h3>Resumo do passageiro</h3>
+            </div>
+            <div class="passenger-metrics-grid">
+              <div class="passenger-metric">
+                <span class="stat-label">Pendentes</span>
+                <strong id="passenger-pending-stat">0</strong>
+              </div>
+              <div class="passenger-metric">
+                <span class="stat-label">Em curso</span>
+                <strong id="passenger-active-stat">0</strong>
+              </div>
+              <div class="passenger-metric">
+                <span class="stat-label">Concluidas</span>
+                <strong id="passenger-completed-stat">0</strong>
+              </div>
+              <div class="passenger-metric">
+                <span class="stat-label">Faturacao</span>
+                <strong id="passenger-billing-stat">0.00 EUR</strong>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <div class="cards-grid" id="dashboard-cards">
+          <article class="data-card" id="ride-request-card" hidden>
+            <div class="card-heading">
+              <h3>Pedir viagem</h3>
+            </div>
+            <form id="ride-request-form" class="form-grid">
+              <div class="location-group">
+                <p class="location-group-label">Origem</p>
+                <div class="location-fields">
+                  <label><span>Rua</span><input id="origin-rua" name="origin_rua" type="text" placeholder="Ex: Rua da Liberdade" required /></label>
+                  <label><span>Numero / Lote</span><input id="origin-lote" name="origin_lote" type="text" placeholder="Ex: 25A" required /></label>
+                  <label><span>Cidade</span><input id="origin-cidade" name="origin_cidade" type="text" placeholder="Ex: Lisboa" required /></label>
+                  <label><span>Latitude</span><input id="origin-lat" name="origin_lat" type="number" step="any" min="-90" max="90" placeholder="38.7169" required /></label>
+                  <label><span>Longitude</span><input id="origin-lng" name="origin_lng" type="number" step="any" min="-180" max="180" placeholder="-9.1395" required /></label>
+                </div>
+              </div>
+              <div class="location-group">
+                <p class="location-group-label">Destino</p>
+                <div class="location-fields">
+                  <label><span>Rua</span><input id="dest-rua" name="dest_rua" type="text" placeholder="Ex: Rua Augusta" required /></label>
+                  <label><span>Numero / Lote</span><input id="dest-lote" name="dest_lote" type="text" placeholder="Ex: 10" required /></label>
+                  <label><span>Cidade</span><input id="dest-cidade" name="dest_cidade" type="text" placeholder="Ex: Lisboa" required /></label>
+                  <label><span>Latitude</span><input id="dest-lat" name="dest_lat" type="number" step="any" min="-90" max="90" placeholder="38.7223" required /></label>
+                  <label><span>Longitude</span><input id="dest-lng" name="dest_lng" type="number" step="any" min="-180" max="180" placeholder="-9.1393" required /></label>
+                </div>
+              </div>
+
+              <div class="map-picker-card" aria-label="Mapa para selecionar coordenadas GPS">
+                <div class="map-picker-header">
+                  <div>
+                    <p class="location-group-label">Coordenadas GPS</p>
+                    <strong>Selecionar origem e destino no mapa</strong>
+                  </div>
+                  <button id="use-current-location-button" type="button" class="secondary-button">Usar a minha localização</button>
+                </div>
+                <p class="card-meta">Escolhe se queres marcar a origem ou o destino e clica no mapa. As coordenadas são preenchidas automaticamente nos campos acima.</p>
+                <div id="ride-map" class="ride-map" role="application" aria-label="Mapa interativo para escolher origem e destino"></div>
+                <div class="map-picker-actions">
+                  <button id="pick-origin-button" type="button" class="inline-button map-pick-button active" data-map-point="origin">Marcar origem</button>
+                  <button id="pick-destination-button" type="button" class="inline-button map-pick-button" data-map-point="destination">Marcar destino</button>
+                </div>
+                <p id="map-picker-status" class="card-meta map-picker-status">Modo ativo: origem. Clica no mapa para preencher as coordenadas.</p>
+              </div>
+              <label>
+                <span>Distancia estimada (km)</span>
+                <input id="request-km" name="km" type="number" min="0.1" step="0.1" placeholder="12.5" required />
+              </label>
+              <button id="ride-request-button" type="submit">Pedir viagem</button>
+            </form>
+          </article>
+
+          <article class="data-card" id="driver-active-turn-card" hidden>
+            <div class="card-heading">
+              <h3>Turno Ativo</h3>
+            </div>
+            <div id="driver-active-turn-content">
+              <p class="card-meta">Sem turno ativo de momento.</p>
+            </div>
+          </article>
+
+          <article class="data-card" id="driver-pending-rides-card" hidden>
+            <div class="card-heading">
+              <h3>Viagens Disponíveis</h3>
+              <button id="refresh-pending-rides-button" type="button" class="secondary-button">Atualizar</button>
+            </div>
+            <p class="card-meta" id="pending-rides-count">A carregar...</p>
+            <div class="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Passageiro(s)</th>
+                    <th>Origem</th>
+                    <th>Destino</th>
+                    <th>km</th>
+                    <th>Preco Est.</th>
+                    <th>Acao</th>
+                  </tr>
+                </thead>
+                <tbody id="pending-rides-table"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="data-card" id="driver-refuel-card" hidden>
+            <div class="card-heading">
+              <h3>Registar Abastecimento</h3>
+            </div>
+            <p class="card-meta" id="driver-refuel-state"></p>
+            <form id="driver-refuel-form" class="form-grid compact-form">
+              <label>
+                <span id="refuel-fuel-label">Combustivel</span>
+                <select id="refuel-fuel" name="tipo_combustivel" required>
+                  <option value="">Selecionar...</option>
+                  <option value="Gasolina">Gasolina</option>
+                  <option value="Gasóleo">Gasóleo</option>
+                  <option value="GPL">GPL</option>
+                  <option value="Eletricidade">Eletricidade</option>
+                </select>
+              </label>
+              <label>
+                <span id="refuel-qty-label">Quantidade (litros)</span>
+                <input id="refuel-qty" name="quantidade" type="number" min="0.1" step="0.1" placeholder="40 L" required />
+              </label>
+              <label>
+                <span>Custo total (EUR)</span>
+                <input id="refuel-cost" name="custo_total" type="number" min="0.01" step="0.01" placeholder="60.00" required />
+              </label>
+              <label>
+                <span>Quilometragem atual (km)</span>
+                <input id="refuel-km" name="quilometragem_atual" type="number" min="0" step="1" placeholder="50000" required />
+              </label>
+              <button id="driver-refuel-button" type="submit">Registar</button>
+            </form>
+            <div class="refuels-history">
+              <p class="card-meta" id="driver-refuels-count">A carregar...</p>
+              <div class="table-wrapper">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Data</th>
+                      <th>Taxi</th>
+                      <th>Tipo</th>
+                      <th>Quantidade</th>
+                      <th>Custo</th>
+                      <th>Km</th>
+                    </tr>
+                  </thead>
+                  <tbody id="driver-refuels-table"></tbody>
+                </table>
+              </div>
+            </div>
+          </article>
+
+          <article class="data-card" id="driver-turns-card" hidden>
+            <div class="card-heading">
+              <h3>Turnos</h3>
+              <button id="refresh-driver-turns-button" type="button" class="secondary-button">Atualizar</button>
+            </div>
+            <p class="card-meta" id="driver-turns-count">A carregar...</p>
+            <div class="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Taxi</th>
+                    <th>Inicio</th>
+                    <th>Fim</th>
+                    <th>Estado</th>
+                  </tr>
+                </thead>
+                <tbody id="driver-turns-table"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="data-card" id="rides-card">
+            <div class="card-heading">
+              <h3>Viagens</h3>
+              <button id="refresh-dashboard-button" type="button" class="secondary-button">Atualizar</button>
+            </div>
+            <p class="card-meta" id="rides-count">A carregar...</p>
+            <div class="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th id="rides-col-party">Passageiros</th>
+                    <th>Origem</th>
+                    <th>Destino</th>
+                    <th>Data</th>
+                    <th>Estado</th>
+                    <th>Preco</th>
+                    <th id="rides-col-extra">Acoes</th>
+                  </tr>
+                </thead>
+                <tbody id="rides-table"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="data-card" id="invoices-card" hidden>
+            <div class="card-heading">
+              <h3>Faturas</h3>
+            </div>
+            <p class="card-meta" id="invoices-count">A carregar...</p>
+            <div class="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Numero</th>
+                    <th>Data</th>
+                    <th>Valor</th>
+                    <th>Tipo</th>
+                    <th>Pagamento</th>
+                    <th>Acao</th>
+                    <th>PDF</th>
+                  </tr>
+                </thead>
+                <tbody id="invoices-table"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel edit-profile-panel" id="edit-profile-view" hidden>
+        <div class="panel-heading panel-heading-row">
+          <div>
+            <h2>Editar Perfil</h2>
+            <p>Actualiza os teus dados pessoais.</p>
+          </div>
+        </div>
+        <div class="edit-profile-body">
+          <form id="edit-profile-form" class="form-grid form-compact" novalidate>
+            <p id="edit-profile-error" class="message error" role="alert" aria-live="assertive" aria-atomic="true" hidden style="grid-column: 1 / -1;"></p>
+            <p id="edit-profile-message" class="message success" role="status" aria-live="polite" aria-atomic="true" hidden style="grid-column: 1 / -1;"></p>
+            <label>
+              <span>Nome Completo</span>
+              <input id="ep-nome" name="nome" type="text" autocomplete="name" />
+            </label>
+            <label>
+              <span>NIF</span>
+              <input id="ep-nif" name="nif" type="text" readonly class="readonly-field" tabindex="-1" />
+            </label>
+            <label>
+              <span>Email</span>
+              <input id="ep-email" name="email" type="email" autocomplete="email" />
+            </label>
+            <label>
+              <span>Nova Password <small>(deixa em branco para não alterar)</small></span>
+              <input id="ep-password" name="password" type="password" autocomplete="new-password" placeholder="min. 6 carateres (letras e numeros)" />
+            </label>
+
+            <div id="ep-driver-fields" style="grid-column: 1 / -1; margin-top: 0.25rem; padding: 1rem; border: 1px solid var(--border); border-radius: 8px;" hidden>
+              <p style="margin-bottom: 1rem; font-weight: 600; font-size: 0.9rem;">Dados de Motorista</p>
+              <div class="form-grid form-compact" style="padding: 0;">
+                <label>
+                  <span>Num. Carta Conducao</span>
+                  <input id="ep-carta" name="numeroCartaConducao" type="text" />
+                </label>
+                <label style="grid-column: 1 / -1;">
+                  <span>Cidade</span>
+                  <input id="ep-cidade" name="cidade" type="text" />
+                </label>
+                <label>
+                  <span>Rua</span>
+                  <input id="ep-rua" name="rua" type="text" />
+                </label>
+                <label>
+                  <span>Lote</span>
+                  <input id="ep-lote" name="lote" type="text" />
+                </label>
+                <label>
+                  <span>Codigo Postal</span>
+                  <input id="ep-zip" name="codigoPostal" type="text" placeholder="0000-000" />
+                </label>
+              </div>
+            </div>
+
+            <div style="grid-column: 1 / -1; display: flex; gap: 0.75rem; margin-top: 0.5rem; flex-wrap: wrap;">
+              <button type="submit" id="edit-profile-submit">Guardar Alterações</button>
+              <button type="button" id="edit-profile-cancel" class="secondary-button">Voltar</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer" aria-label="Rodapé da aplicação">
+      <div class="site-footer-inner">
+        <div>
+          <strong>PTIR Taxi System</strong>
+          <p>Projeto académico para gestão de táxis, motoristas, turnos, viagens, faturas e reabastecimentos.</p>
+        </div>
+        <p class="footer-note">Aplicação web cliente-servidor com frontend, backend REST, autenticação, gestão de viagens, faturas e reabastecimentos.</p>
+        <p class="footer-note footer-note-secondary">Open source · API REST · Interface responsiva</p>
+      </div>
+    </footer>
+
+    <div id="invoice-modal" class="modal-overlay" hidden>
+      <div class="modal-dialog">
+        <h2 class="modal-title">Como deseja a sua fatura?</h2>
+        <p class="modal-desc">A sua viagem foi concluida. Selecione o tipo de fatura.</p>
+        <div class="modal-actions">
+          <button id="invoice-simplificada-button" class="modal-choice-button" type="button">
+            <strong>Simplificada</strong>
+            <span>Rapida e simples</span>
+          </button>
+          <button id="invoice-completa-button" class="modal-choice-button" type="button">
+            <strong>Completa</strong>
+            <span>Com todos os dados</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="profile-overlay" class="profile-overlay" hidden aria-hidden="true"></div>
+    <aside id="profile-drawer" class="profile-drawer" hidden aria-label="Perfil do utilizador" role="dialog">
+      <div class="profile-drawer-header">
+        <span class="profile-drawer-title">Perfil</span>
+        <button type="button" id="profile-drawer-close" class="ghost-button profile-close-btn" aria-label="Fechar">✕</button>
+      </div>
+      <div class="profile-drawer-body">
+        <dl id="profile-data-list" class="profile-data-list"></dl>
+      </div>
+      <div class="profile-drawer-footer">
+        <button type="button" id="edit-profile-btn" class="secondary-button">Editar Perfil</button>
+        <button type="button" id="profile-logout-btn" class="logout-button">Sair</button>
+      </div>
+    </aside>
+
+    <!-- Modal Detalhe do Carro -->
+    <div id="car-detail-modal" class="modal-overlay" hidden>
+      <div class="modal-dialog modal-detail">
+        <div class="modal-header-bar">
+          <h2 class="modal-title" id="car-detail-title">Detalhes do Carro</h2>
+          <button type="button" class="ghost-button modal-close-x" id="car-detail-close" aria-label="Fechar">✕</button>
+        </div>
+        <div id="car-detail-content" class="modal-scroll-body"></div>
+        <div class="modal-footer-bar">
+          <button type="button" class="secondary-button" id="car-detail-back">Voltar</button>
+          <button type="button" class="danger-button" id="car-detail-delete">Remover carro</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Lista de Viagens -->
+    <div id="car-rides-modal" class="modal-overlay" hidden>
+      <div class="modal-dialog modal-detail">
+        <div class="modal-header-bar">
+          <h2 class="modal-title" id="car-rides-title">Viagens</h2>
+          <button type="button" class="ghost-button modal-close-x" id="car-rides-close" aria-label="Fechar">✕</button>
+        </div>
+        <div id="car-rides-content" class="modal-scroll-body"></div>
+        <div class="modal-footer-bar">
+          <button type="button" class="secondary-button" id="car-rides-back">Voltar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Lista de Turnos -->
+    <div id="car-turns-modal" class="modal-overlay" hidden>
+      <div class="modal-dialog modal-detail">
+        <div class="modal-header-bar">
+          <h2 class="modal-title" id="car-turns-title">Turnos</h2>
+          <button type="button" class="ghost-button modal-close-x" id="car-turns-close" aria-label="Fechar">✕</button>
+        </div>
+        <div id="car-turns-content" class="modal-scroll-body"></div>
+        <div class="modal-footer-bar">
+          <button type="button" class="secondary-button" id="car-turns-back">Voltar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Lista de Abastecimentos -->
+    <div id="car-refuels-modal" class="modal-overlay" hidden>
+      <div class="modal-dialog modal-detail">
+        <div class="modal-header-bar">
+          <h2 class="modal-title" id="car-refuels-title">Abastecimentos</h2>
+          <button type="button" class="ghost-button modal-close-x" id="car-refuels-close" aria-label="Fechar">✕</button>
+        </div>
+        <div id="car-refuels-content" class="modal-scroll-body"></div>
+        <div class="modal-footer-bar">
+          <button type="button" class="secondary-button" id="car-refuels-back">Voltar</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/js/ws-client.js?v=3"></script>
+    <script src="/js/shiftCountdown.js?v=3"></script>
+    <script src="/js/index.js?v=3"></script>
+  </body>
+</html>

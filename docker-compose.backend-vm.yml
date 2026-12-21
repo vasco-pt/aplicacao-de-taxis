@@ -1,0 +1,15 @@
+# Overlay opcional para VMs aplicacionais.
+# Publica os backends apenas no IP privado da VM, para serem consumidos por
+# Nginx noutra VM atraves da rede interna/cloud VPC.
+#
+# Exemplo:
+#   $env:BACKEND_BIND_IP='10.154.0.11'
+#   docker compose -f docker-compose.vm-networks.yml -f docker-compose.backends.yml -f docker-compose.backend-vm.yml up -d --build backend-1 backend-2
+services:
+  backend-1:
+    ports:
+      - "${BACKEND_BIND_IP:-127.0.0.1}:${BACKEND_1_HOST_PORT:-5001}:5000"
+
+  backend-2:
+    ports:
+      - "${BACKEND_BIND_IP:-127.0.0.1}:${BACKEND_2_HOST_PORT:-5002}:5000"

@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Load Balancing Test</title>
+    <link rel="stylesheet" href="../css/consola.css">
+    <style>
+        .lb-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 22px;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .lb-controls {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+
+        .lb-controls label {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+
+        .lb-controls input[type="number"] {
+            width: 80px;
+            padding: 9px 11px;
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            background: var(--surface);
+            color: var(--text);
+            text-align: center;
+            transition: border-color 0.14s, box-shadow 0.14s;
+        }
+
+        .lb-controls input[type="number"]:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(245, 184, 0, 0.18);
+        }
+
+        .result-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            margin-top: 14px;
+        }
+
+        .result-list li {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 13px;
+            border-radius: 8px;
+            background: var(--surface-raised);
+            border: 1px solid var(--border);
+            font-size: 0.875rem;
+        }
+
+        .result-list li .seq {
+            color: var(--text-muted);
+            font-size: 0.79rem;
+            min-width: 28px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .result-list li .hostname {
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .result-list li.error .hostname {
+            color: var(--danger);
+        }
+
+        .summary-grid {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 14px;
+        }
+
+        .summary-chip {
+            padding: 5px 13px;
+            border-radius: 999px;
+            background: var(--surface-raised);
+            border: 1px solid var(--border);
+            font-size: 0.845rem;
+            color: var(--text-secondary);
+        }
+
+        .summary-chip strong {
+            color: var(--text);
+        }
+
+        .back-link {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.875rem;
+        }
+
+        .back-link:hover {
+            color: var(--text);
+            text-decoration: underline;
+        }
+
+        #progressBar {
+            height: 4px;
+            background: var(--border);
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 14px;
+            display: none;
+        }
+
+        #progressFill {
+            height: 100%;
+            background: var(--accent);
+            border-radius: 999px;
+            transition: width 0.2s ease;
+            width: 0%;
+        }
+
+        .log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+
+        .log-header h2 {
+            font-size: 1.05rem;
+            font-weight: 600;
+        }
+
+        .log-box {
+            background: #181818;
+            border: 1px solid #2c2c2c;
+            border-radius: 7px;
+            padding: 12px 14px;
+            max-height: 320px;
+            overflow-y: auto;
+            font-family: "Cascadia Code", "Fira Code", ui-monospace, Consolas, monospace;
+            font-size: 0.79rem;
+            line-height: 1.65;
+        }
+
+        .log-entry {
+            display: flex;
+            gap: 10px;
+        }
+
+        .log-time {
+            color: #6a9955;
+            flex-shrink: 0;
+        }
+
+        .log-host {
+            color: #ccc9c3;
+            font-weight: 600;
+        }
+
+        .log-entry.error .log-host {
+            color: #f48771;
+        }
+
+        .log-empty {
+            color: #6a6a6a;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-brand">
+                <div class="header-taxi-icon" aria-hidden="true">⚖️</div>
+                <h1>Load Balancing Test <small>Distribuição entre VMs</small></h1>
+            </div>
+            <div class="header-actions">
+                <a class="home-link" href="/">Início</a>
+                <a class="home-link" href="/consola">← Consola</a>
+            </div>
+        </div>
+
+        <div class="lb-card">
+            <div class="lb-controls">
+                <button type="button" class="btn-add" id="runBtn" onclick="runLoadTest()">
+                    🚀 Fazer pedidos
+                </button>
+                <label>
+                    Nº de pedidos:
+                    <input type="number" id="requestCount" value="10" min="1" max="100">
+                </label>
+            </div>
+            <div id="progressBar"><div id="progressFill"></div></div>
+        </div>
+
+        <div class="lb-card" id="resultsCard" style="display:none">
+            <h2 style="margin-bottom:4px">📋 Resultados</h2>
+            <div class="summary-grid" id="summaryGrid"></div>
+            <ul class="result-list" id="resultList"></ul>
+        </div>
+
+        <div class="lb-card">
+            <div class="log-header">
+                <h2>🗒️ Histórico de Requests</h2>
+                <button type="button" class="btn-danger" onclick="clearLogs()">🗑️ Limpar</button>
+            </div>
+            <div class="log-box" id="logBox">
+                <span class="log-empty">Sem logs. Clique em "Fazer pedidos" para começar.</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SESSION_STORAGE_KEY = 'ptir-taxi-session';
+        const logs = [];
+
+        function getAuthToken() {
+            const rawSession = localStorage.getItem(SESSION_STORAGE_KEY);
+            if (!rawSession) return null;
+
+            try {
+                const session = JSON.parse(rawSession);
+                return session.token || null;
+            } catch (error) {
+                localStorage.removeItem(SESSION_STORAGE_KEY);
+                return null;
+            }
+        }
+
+        async function authenticatedFetch(url, options = {}) {
+            const token = getAuthToken();
+
+            if (!token) {
+                window.location.replace('/');
+                throw new Error('Token JWT em falta');
+            }
+
+            const response = await fetch(url, {
+                ...options,
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                    ...options.headers
+                }
+            });
+
+            if (response.status === 401 || response.status === 403) {
+                localStorage.removeItem(SESSION_STORAGE_KEY);
+                window.location.replace('/');
+                throw new Error('Sessao expirada');
+            }
+
+            return response;
+        }
+
+        function formatTime(date) {
+            return date.toLocaleTimeString('pt-PT', { hour12: false });
+        }
+
+        function appendLog(hostname, ok) {
+            const entry = { hostname, timestamp: new Date(), ok };
+            logs.push(entry);
+
+            const box = document.getElementById('logBox');
+
+            if (logs.length === 1) {
+                box.innerHTML = '';
+            }
+
+            const div = document.createElement('div');
+            div.className = 'log-entry' + (ok ? '' : ' error');
+            div.innerHTML =
+                `<span class="log-time">[${formatTime(entry.timestamp)}]</span>` +
+                `<span class="log-host">${hostname}</span>`;
+            box.appendChild(div);
+
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function clearLogs() {
+            logs.length = 0;
+            document.getElementById('logBox').innerHTML =
+                '<span class="log-empty">Sem logs. Clique em "Fazer pedidos" para começar.</span>';
+        }
+
+        async function runLoadTest() {
+            const count = Math.max(1, Math.min(100, parseInt(document.getElementById('requestCount').value, 10) || 10));
+            const btn = document.getElementById('runBtn');
+            const bar = document.getElementById('progressBar');
+            const fill = document.getElementById('progressFill');
+            const card = document.getElementById('resultsCard');
+            const list = document.getElementById('resultList');
+            const summary = document.getElementById('summaryGrid');
+
+            btn.disabled = true;
+            btn.textContent = '⏳ A executar...';
+            bar.style.display = 'block';
+            fill.style.width = '0%';
+            list.innerHTML = '';
+            summary.innerHTML = '';
+            card.style.display = 'none';
+
+            const results = [];
+
+            for (let i = 0; i < count; i++) {
+                try {
+                    const res = await authenticatedFetch('/api/health');
+                    const data = await res.json();
+                    results.push({ seq: i + 1, hostname: data.hostname, ok: true });
+                    appendLog(data.hostname, true);
+                } catch (e) {
+                    results.push({ seq: i + 1, hostname: 'erro', ok: false });
+                    appendLog('erro', false);
+                }
+                fill.style.width = `${((i + 1) / count) * 100}%`;
+            }
+
+            const counts = {};
+            for (const r of results) {
+                counts[r.hostname] = (counts[r.hostname] || 0) + 1;
+            }
+
+            for (const [vm, n] of Object.entries(counts)) {
+                const chip = document.createElement('div');
+                chip.className = 'summary-chip';
+                chip.innerHTML = `<strong>${vm}</strong> — ${n} pedido${n !== 1 ? 's' : ''}`;
+                summary.appendChild(chip);
+            }
+
+            for (const r of results) {
+                const li = document.createElement('li');
+                if (!r.ok) li.classList.add('error');
+                li.innerHTML = `<span class="seq">#${r.seq}</span><span class="hostname">${r.hostname}</span>`;
+                list.appendChild(li);
+            }
+
+            card.style.display = 'block';
+            btn.disabled = false;
+            btn.textContent = '🚀 Fazer pedidos';
+        }
+    </script>
+</body>
+</html>

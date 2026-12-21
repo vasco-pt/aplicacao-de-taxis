@@ -1,0 +1,23 @@
+services:
+  seed:
+    build:
+      context: ./app/backend
+    container_name: seed
+    networks:
+      - internal_net
+    environment:
+      MONGODB_URI: ${MONGODB_URI:-mongodb://mongo-primary:27017,mongo-backup:27017/taxi_system?replicaSet=rs0&readPreference=primaryPreferred&serverSelectionTimeoutMS=30000}
+      SALT_ROUNDS: ${SALT_ROUNDS:-10}
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-in-production}
+      FORCE_SEED: ${FORCE_SEED:-false}
+    depends_on:
+      mongo-init:
+        condition: service_completed_successfully
+      backend-1:
+        condition: service_healthy
+    restart: "no"
+    command: npm run seed
+
+networks:
+  internal_net:
+    external: false

@@ -1,0 +1,15 @@
+services:
+  backend:
+    build:
+      context: .
+    container_name: ptir-backend
+    environment:
+      PORT: 5000
+      MONGODB_URI: ${MONGODB_URI:-mongodb://localhost:27017/taxi_system}
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-in-production}
+      SALT_ROUNDS: ${SALT_ROUNDS:-10}
+      TOKEN_EXPIRATION: ${TOKEN_EXPIRATION:-24h}
+      INSTANCE_ID: ${INSTANCE_ID:-backend-standalone}
+    ports:
+      - "${BACKEND_PORT:-5000}:5000"
+    restart: unless-stopped

@@ -1,0 +1,11 @@
+# Override aplicado durante failover do lb-1.
+# Usado por: scripts/promote-lb2.ps1
+#
+# Em compose, ports sao merged (nao substituidos).
+# Resultado: lb-2 fica acessivel em 80/443 (ativo) e 8080/8443 (standby).
+
+services:
+  lb-2:
+    ports:
+      - "${LB_FAILOVER_BIND_IP:-127.0.0.1}:${LB_FAILOVER_HTTP_PORT:-80}:80"
+      - "${LB_FAILOVER_BIND_IP:-127.0.0.1}:${LB_FAILOVER_HTTPS_PORT:-443}:443"

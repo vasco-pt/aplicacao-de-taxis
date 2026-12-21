@@ -1,0 +1,61 @@
+services:
+  lb-1:
+    build:
+      context: ./nginx
+    container_name: frontend-nginx-lb-1
+    ports:
+      - "${LB1_BIND_IP:-127.0.0.1}:${LB1_HTTP_PORT:-80}:80"
+      - "${LB1_BIND_IP:-127.0.0.1}:${LB1_HTTPS_PORT:-443}:443"
+    environment:
+      NGINX_SERVER_NAME: "${PUBLIC_DOMAIN:-taxi.test localhost}"
+      HTTPS_REDIRECT_PORT_SUFFIX: "${LB1_HTTPS_REDIRECT_PORT_SUFFIX:-}"
+    networks:
+      - external_net
+      - internal_net
+    volumes:
+      - ./nginx/certs:/etc/nginx/certs:ro
+      - ./frontend:/usr/share/nginx/html:ro
+      - ./frontend/images:/usr/share/nginx/images:ro
+      - ./nginx/backend_pool.static.conf:/etc/nginx/includes/backend_pool.static.conf:ro
+      - ./nginx/backend_pool.dynamic.conf:/etc/nginx/includes/backend_pool.dynamic.conf
+    healthcheck:
+      test: ["CMD", "wget", "--no-check-certificate", "-qO-", "https://127.0.0.1/nginx-health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  lb-2:
+    build:
+      context: ./nginx
+    container_name: frontend-nginx-lb-2
+    ports:
+      - "${LB2_BIND_IP:-127.0.0.1}:${LB2_HTTP_PORT:-8080}:80"
+      - "${LB2_BIND_IP:-127.0.0.1}:${LB2_HTTPS_PORT:-8443}:443"
+    environment:
+      NGINX_SERVER_NAME: "${PUBLIC_DOMAIN:-taxi.test localhost}"
+      HTTPS_REDIRECT_PORT_SUFFIX: "${LB2_HTTPS_REDIRECT_PORT_SUFFIX:-:8443}"
+    networks:
+      - external_net
+      - internal_net
+    volumes:
+      - ./nginx/certs:/etc/nginx/certs:ro
+      - ./frontend:/usr/share/nginx/html:ro
+      - ./frontend/images:/usr/share/nginx/images:ro
+      - ./nginx/backend_pool.static.conf:/etc/nginx/includes/backend_pool.static.conf:ro
+      - ./nginx/backend_pool.dynamic.conf:/etc/nginx/includes/backend_pool.dynamic.conf
+    healthcheck:
+      test: ["CMD", "wget", "--no-check-certificate", "-qO-", "https://127.0.0.1/nginx-health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+networks:
+  external_net:
+    driver: bridge
+  internal_net:
+    name: ${INTERNAL_NETWORK_NAME:-ptir-taxi-system_internal_net}
+    external: true
